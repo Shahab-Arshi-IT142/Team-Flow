@@ -32,7 +32,7 @@ The shadcn CLI is configured to generate JavaScript icons (`tsx: false`). Its
 icons as `registry:ui` items:
 
 ```sh
-pnpm dlx shadcn@latest add "https://lucide-animated.com/r/<icon>.json" -c client
+npx shadcn@latest add "https://lucide-animated.com/r/<icon>.json" -c client
 ```
 
 Keep generated icons in `src/components/icons` and export them through
@@ -43,7 +43,8 @@ Keep generated icons in `src/components/icons` and export them through
 Run these commands from the repository root:
 
 ```sh
-pnpm --dir client dev
-pnpm --dir client build
-pnpm --dir client lint
+npm run dev
+npm run dev:client
+npm run build
+npm run lint
 ```

@@ -2,24 +2,22 @@
   "name": "teamflow",
   "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
-    "dev": "concurrently -n CLIENT,SERVER -c blue,green \"pnpm --dir client dev\" \"pnpm --dir server dev\"",
-    "dev:client": "pnpm --dir client dev",
-    "dev:server": "pnpm --dir server dev"
+    "dev": "concurrently -n CLIENT,SERVER \"npm run dev --workspace=client\" \"npm run dev --workspace=server\"",
+    "dev:client": "npm run dev --workspace=client",
+    "dev:server": "npm run dev --workspace=server",
+    "build": "npm run build --workspace=client",
+    "lint": "npm run lint --workspace=client"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.21.0",
-      "onFail": "download"
-    }
-  },
-  "packageManager": "pnpm@12.21.0",
-  "type": "module",
+  "packageManager": "npm@12.2.3",
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^9.2.1"
   }
 }
