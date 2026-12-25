@@ -438,7 +438,26 @@ button {
 .task-list {
   display: flex;
   flex-direction: column;
+  min-height: 3rem;
   gap: var(--space-column-inset);
+}
+
+.task-card-open {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.task-card-open:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 42%, transparent);
+  outline-offset: 2px;
 }
 
 .task-card {
