@@ -1,15 +1,34 @@
 import Button from '../ui/Button.jsx'
 import IconButton from '../ui/IconButton.jsx'
-import { BellIcon, EarthIcon, MoonIcon, SearchIcon, SunIcon } from '../icons/index.js'
+import { BellIcon, EarthIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from '../icons/index.js'
 
-function Topbar({ copy, isPersian, isDark, onLanguageChange, onThemeChange }) {
+function Topbar({
+  copy,
+  isPersian,
+  isDark,
+  isMobileNavOpen,
+  onMenuClick,
+  onLanguageChange,
+  onThemeChange,
+}) {
   const languageLabel = isPersian ? copy.switchToEnglish : 'Switch language to Persian'
 
   return (
     <header className="sticky top-0 z-[5] flex h-[76px] items-center justify-between border-b border-base-300 bg-base-100/95 px-5 backdrop-blur md:px-8">
-      <div className="min-w-0">
-        <p className="text-xs text-base-content/50">{copy.project}</p>
-        <p className="truncate text-sm font-semibold">{copy.projectName}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <IconButton
+          label={isMobileNavOpen ? copy.closeNavigation : copy.openNavigation}
+          className="btn btn-ghost btn-square mobile-navigation-toggle lg:hidden"
+          aria-expanded={isMobileNavOpen}
+          aria-controls="app-sidebar"
+          onClick={onMenuClick}
+        >
+          <MenuIcon className="animated-icon-root" size={20} isOpen={isMobileNavOpen} aria-hidden="true" />
+        </IconButton>
+        <div className="min-w-0">
+          <p className="text-xs text-base-content/50">{copy.project}</p>
+          <p className="truncate text-sm font-semibold">{copy.projectName}</p>
+        </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <Button variant="search" className="hidden sm:inline-flex">
