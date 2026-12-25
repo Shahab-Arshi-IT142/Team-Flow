@@ -7,7 +7,7 @@ import { translations } from './i18n/translations.js'
 function App() {
   const [language, setLanguage] = useState('fa')
   const [theme, setTheme] = useState('teamflow-light')
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const [isDrawerExpanded, setIsDrawerExpanded] = useState(false)
   const isPersian = language === 'fa'
   const isDark = theme === 'teamflow-dark'
   const copy = translations[language]
@@ -18,19 +18,19 @@ function App() {
   }, [isPersian, language])
 
   useEffect(() => {
-    if (!isMobileNavOpen) return undefined
-
+    const desktopViewport = window.matchMedia('(min-width: 1024px)')
     const previousOverflow = document.body.style.overflow
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setIsMobileNavOpen(false)
+      if (event.key === 'Escape') setIsDrawerExpanded(false)
     }
-    const desktopViewport = window.matchMedia('(min-width: 1024px)')
-    const handleViewportChange = (event) => {
-      if (event.matches) setIsMobileNavOpen(false)
-    }
+    const handleViewportChange = () => setIsDrawerExpanded(false)
 
-    document.body.style.overflow = 'hidden'
-    document.addEventListener('keydown', handleKeyDown)
+    if (isDrawerExpanded) {
+      document.addEventListener('keydown', handleKeyDown)
+    }
+    if (isDrawerExpanded && !desktopViewport.matches) {
+      document.body.style.overflow = 'hidden'
+    }
     desktopViewport.addEventListener('change', handleViewportChange)
 
     return () => {
@@ -38,28 +38,44 @@ function App() {
       document.removeEventListener('keydown', handleKeyDown)
       desktopViewport.removeEventListener('change', handleViewportChange)
     }
-  }, [isMobileNavOpen])
+  }, [isDrawerExpanded])
+
+  function closeNavigationOnMobile() {
+    if (!window.matchMedia('(min-width: 1024px)').matches) {
+      setIsDrawerExpanded(false)
+    }
+  }
 
   return (
     <div data-theme={theme} className="min-h-screen bg-base-200 text-base-content">
-      <Sidebar
-        copy={copy}
-        language={language}
-        isOpen={isMobileNavOpen}
-        onClose={() => setIsMobileNavOpen(false)}
-      />
-      <main id="overview" className="min-h-screen lg:ps-64">
-        <Topbar
-          copy={copy}
-          isPersian={isPersian}
-          isDark={isDark}
-          isMobileNavOpen={isMobileNavOpen}
-          onMenuClick={() => setIsMobileNavOpen((isOpen) => !isOpen)}
-          onLanguageChange={() => setLanguage(isPersian ? 'en' : 'fa')}
-          onThemeChange={() => setTheme(isDark ? 'teamflow-light' : 'teamflow-dark')}
+      <div className="drawer lg:drawer-open">
+        <input
+          id="app-drawer-toggle"
+          type="checkbox"
+          className="drawer-toggle inline"
+          checked={isDrawerExpanded}
+          onChange={(event) => setIsDrawerExpanded(event.target.checked)}
         />
-        <KanbanBoard copy={copy} language={language} />
-      </main>
+        <div className="drawer-content min-h-screen">
+          <main id="overview" className="min-h-screen">
+            <Topbar
+              copy={copy}
+              isPersian={isPersian}
+              isDark={isDark}
+              isDrawerExpanded={isDrawerExpanded}
+              onMenuClick={() => setIsDrawerExpanded((isOpen) => !isOpen)}
+              onLanguageChange={() => setLanguage(isPersian ? 'en' : 'fa')}
+              onThemeChange={() => setTheme(isDark ? 'teamflow-light' : 'teamflow-dark')}
+            />
+            <KanbanBoard copy={copy} language={language} />
+          </main>
+        </div>
+        <Sidebar
+          copy={copy}
+          language={language}
+          onClose={closeNavigationOnMobile}
+        />
+      </div>
     </div>
   )
 }

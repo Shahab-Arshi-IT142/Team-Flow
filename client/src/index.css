@@ -146,43 +146,15 @@ button {
 .app-sidebar {
   background-color: var(--bg-sidebar);
   color: var(--sidebar-item-fg);
-  transform: translateX(-110%);
-  visibility: hidden;
-  transition:
-    transform 180ms ease,
-    visibility 180ms ease;
 }
 
-[dir="rtl"] .app-sidebar {
-  transform: translateX(110%);
+.drawer-toggle:not(:checked) ~ .drawer-side .sidebar-link {
+  justify-content: center;
+  padding-inline: 0;
 }
 
-.app-sidebar[data-open="true"] {
-  transform: translateX(0);
-  visibility: visible;
-}
-
-.app-sidebar-backdrop {
-  position: fixed;
-  z-index: 20;
-  inset: 0;
-  border: 0;
-  background: rgb(15 18 32 / 58%);
-  backdrop-filter: blur(2px);
-}
-
-@media (min-width: 1024px) {
-  .ui-icon-button.mobile-navigation-toggle {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .app-sidebar,
-  [dir="rtl"] .app-sidebar {
-    transform: none;
-    visibility: visible;
-  }
+.drawer-toggle:not(:checked) ~ .drawer-side .sidebar-link-content {
+  justify-content: center;
 }
 
 .ui-button,
@@ -248,11 +220,6 @@ button {
   align-items: center;
   justify-content: center;
   line-height: 0;
-}
-
-.sidebar-link-label {
-  display: block;
-  min-width: 0;
 }
 
 .ui-button-primary {

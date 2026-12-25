@@ -6,7 +6,7 @@ function Topbar({
   copy,
   isPersian,
   isDark,
-  isMobileNavOpen,
+  isDrawerExpanded,
   onMenuClick,
   onLanguageChange,
   onThemeChange,
@@ -14,16 +14,16 @@ function Topbar({
   const languageLabel = isPersian ? copy.switchToEnglish : 'Switch language to Persian'
 
   return (
-    <header className="sticky top-0 z-[5] flex h-[76px] items-center justify-between border-b border-base-300 bg-base-100/95 px-5 backdrop-blur md:px-8">
+    <header className="navbar sticky top-0 z-[5] flex h-[76px] w-full items-center justify-between border-b border-base-300 bg-base-100/95 px-5 backdrop-blur md:px-8">
       <div className="flex min-w-0 items-center gap-2">
         <IconButton
-          label={isMobileNavOpen ? copy.closeNavigation : copy.openNavigation}
-          className="btn btn-ghost btn-square mobile-navigation-toggle lg:hidden"
-          aria-expanded={isMobileNavOpen}
+          label={isDrawerExpanded ? copy.closeNavigation : copy.openNavigation}
+          className="btn btn-ghost btn-square drawer-button mobile-navigation-toggle"
+          aria-expanded={isDrawerExpanded}
           aria-controls="app-sidebar"
           onClick={onMenuClick}
         >
-          <MenuIcon className="animated-icon-root" size={20} isOpen={isMobileNavOpen} aria-hidden="true" />
+          <MenuIcon className="animated-icon-root" size={20} isOpen={isDrawerExpanded} aria-hidden="true" />
         </IconButton>
         <div className="min-w-0">
           <p className="text-xs text-base-content/50">{copy.project}</p>
