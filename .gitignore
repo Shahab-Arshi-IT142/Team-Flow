@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-.pnpm-store/
 
 # Environment variables
 .env
@@ -13,7 +12,7 @@ build/
 
 # Logs
 *.log
-pnpm-debug.log*
+npm-debug.log*
 
 # Test coverage
 coverage/

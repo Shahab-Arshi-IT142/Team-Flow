@@ -1,16 +1,50 @@
-# React + Vite
+# TeamFlow client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The client is a React application built with Vite, Tailwind CSS, and daisyUI.
 
-Currently, two official plugins are available:
+## Source structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```text
+src/
+  App.jsx                     App composition and global language/theme state
+  main.jsx                    React entry point
+  index.css                   Theme tokens and shared component styles
+  components/
+    icons/                    Reusable JSX icons, exported through index.js
+    layout/                   App-wide layout such as the sidebar and topbar
+    ui/                       Shared buttons and member avatars
+  data/                       Temporary local/demo data
+  features/
+    board/                    Kanban board, columns, and task cards
+  i18n/                       Persian and English copy
+  assets/                     Imported images, fonts, and other static resources
+```
 
-## React Compiler
+Keep feature-specific UI and behavior inside `features/<feature>`. Move a
+component to `components/ui` only when it is shared by multiple features.
+Replace the demo data in `data/` with API responses when the backend is ready.
+Use `public/` for files that need a stable URL rather than a JavaScript import.
+Language line-height follows the root document's `lang` attribute through the
+`--app-line-height` token. Animated icons use the lucide-animated registry when
+an equivalent is available; its MIT license is kept in `src/components/icons/LICENSE`.
+The shadcn CLI is configured to generate JavaScript icons (`tsx: false`). Its
+`ui` alias points to `src/components/icons` because lucide-animated publishes
+icons as `registry:ui` items:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npx shadcn@latest add "https://lucide-animated.com/r/<icon>.json" -c client
+```
 
-## Expanding the ESLint configuration
+Keep generated icons in `src/components/icons` and export them through
+`src/components/icons/index.js`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Commands
+
+Run these commands from the repository root:
+
+```sh
+npm run dev
+npm run dev:client
+npm run build
+npm run lint
+```
