@@ -4,10 +4,12 @@ import Button from '../../components/ui/Button.jsx'
 import { teamMembers, taskColumns, teamMemberCount } from '../../data/demoBoard.js'
 import { PlusIcon, UsersIcon } from '../../components/icons/index.js'
 import KanbanColumn from './KanbanColumn.jsx'
+import TaskCreateModal from './TaskCreateModal.jsx'
 import TaskDetailsModal from './TaskDetailsModal.jsx'
 
 function KanbanBoard({ copy, language }) {
   const [selectedTask, setSelectedTask] = useState(null)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [columns, setColumns] = useState(taskColumns)
   const isPersian = language === 'fa'
   const numberFormatter = new Intl.NumberFormat(isPersian ? 'fa-IR' : 'en-US')
@@ -24,6 +26,16 @@ function KanbanBoard({ copy, language }) {
           task.id === taskId ? { ...task, ...updates } : task,
         ),
       })),
+    )
+  }
+
+  function createTask(task, columnId) {
+    setColumns((currentColumns) =>
+      currentColumns.map((column) =>
+        column.id === columnId
+          ? { ...column, tasks: [...column.tasks, task] }
+          : column,
+      ),
     )
   }
 
@@ -99,7 +111,11 @@ function KanbanBoard({ copy, language }) {
             <span>{numberFormatter.format(taskCount)} {copy.tasks}</span>
           </div>
         </div>
-        <Button variant="primary" className="self-start sm:self-auto">
+        <Button
+          variant="primary"
+          className="self-start sm:self-auto"
+          onClick={() => setIsCreateModalOpen(true)}
+        >
           <span className="button-content">
             <PlusIcon className="animated-icon-root" size={18} aria-hidden="true" />
             <span className="button-label">{copy.addTask}</span>
@@ -130,6 +146,16 @@ function KanbanBoard({ copy, language }) {
           />
         ))}
       </div>
+
+      <TaskCreateModal
+        isOpen={isCreateModalOpen}
+        columns={columns}
+        members={teamMembers}
+        copy={copy}
+        language={language}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreateTask={createTask}
+      />
 
       <TaskDetailsModal
         task={selectedTaskEntry?.task}
