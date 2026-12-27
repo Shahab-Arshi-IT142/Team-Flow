@@ -460,6 +460,37 @@ button {
   padding-top: 0.75rem;
 }
 
+.task-date-calendar {
+  color: var(--color-base-content);
+  font-family: inherit;
+  --color-accent: var(--color-primary);
+  --color-text-on-accent: var(--color-primary-content);
+}
+
+.task-date-calendar::part(header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem;
+}
+
+.task-date-calendar::part(button) {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-field);
+  color: inherit;
+  cursor: pointer;
+}
+
+.task-date-calendar::part(heading) {
+  font-weight: 600;
+}
+
+.task-date-calendar calendar-month::part(th) {
+  color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
+  font-weight: 500;
+}
+
 .task-due {
   display: inline-flex;
   min-width: 0;
