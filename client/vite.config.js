@@ -8,7 +8,6 @@ export default defineConfig({
   cacheDir: '../node_modules/.vite',
   server: {
     host: '127.0.0.1',
-    port: 3000,
   },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
