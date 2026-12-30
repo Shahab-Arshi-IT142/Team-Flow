@@ -112,6 +112,7 @@ html:lang(en) {
   --priority-low: #0e8466;
   --status-todo: #9aa1c4;
   --status-in-progress: #4a4fd8;
+  --status-review: #d48b15;
   --status-done: #0e8466;
   --avatar-1: #4a4fd8;
   --avatar-2: #0e8466;
@@ -130,6 +131,7 @@ html:lang(en) {
   --priority-low: #3ccb9f;
   --status-todo: #9aa1c4;
   --status-in-progress: #8a90f7;
+  --status-review: #f7c75a;
   --status-done: #3ccb9f;
   --avatar-1: #4a4fd8;
   --avatar-2: #0e8466;
@@ -507,7 +509,7 @@ button {
 
 @media (min-width: 1280px) {
   .kanban-board {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

@@ -1,4 +1,9 @@
-import { CircleCheckIcon, CircleDashedIcon, ClockIcon } from '../components/icons/index.js'
+import {
+  CircleCheckIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  SearchIcon,
+} from '../components/icons/index.js'
 
 export const teamMemberCount = 8
 
@@ -57,37 +62,10 @@ export const taskColumns = [
     ],
   },
   {
-    id: 'progress',
+    id: 'doing',
     icon: ClockIcon,
     title: { fa: 'در حال انجام', en: 'In progress' },
     tasks: [
-      {
-        id: 'ui-style-guide',
-        title: { fa: 'ساخت راهنمای سبک رابط', en: 'Build the UI style guide' },
-        description: {
-          fa: 'رنگ‌ها، فاصله‌ها و اجزای پایه را یکپارچه کن.',
-          en: 'Unify colors, spacing, and core components.',
-        },
-        tag: { fa: 'رابط کاربری', en: 'UI' },
-        priority: 'medium',
-        due: { fa: '۲۵ آذر', en: 'Dec 16' },
-        dueAt: '2026-12-16',
-        createdAt: '2026-12-09T12:00:00.000Z',
-        assignees: [teamMembers[0], teamMembers[3]],
-        completionProgress: ['member-1', 'member-4'],
-        completionRequest: {
-          status: 'pending',
-          requestedBy: teamMembers[0],
-          requestedAt: '2026-12-24T09:30:00.000Z',
-        },
-        completionHistory: [
-          {
-            status: 'pending',
-            actor: teamMembers[0],
-            at: '2026-12-24T09:30:00.000Z',
-          },
-        ],
-      },
       {
         id: 'review-requirements',
         title: { fa: 'بررسی نیازهای محصول', en: 'Review product requirements' },
@@ -120,6 +98,40 @@ export const taskColumns = [
               fa: 'لطفاً نتیجهٔ بررسی را با جزئیات کامل‌تر ثبت کن.',
               en: 'Please provide more detail in the review findings.',
             },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'review',
+    icon: SearchIcon,
+    title: { fa: 'در انتظار بررسی', en: 'In review' },
+    tasks: [
+      {
+        id: 'ui-style-guide',
+        title: { fa: 'ساخت راهنمای سبک رابط', en: 'Build the UI style guide' },
+        description: {
+          fa: 'رنگ‌ها، فاصله‌ها و اجزای پایه را یکپارچه کن.',
+          en: 'Unify colors, spacing, and core components.',
+        },
+        tag: { fa: 'رابط کاربری', en: 'UI' },
+        priority: 'medium',
+        due: { fa: '۲۵ آذر', en: 'Dec 16' },
+        dueAt: '2026-12-16',
+        createdAt: '2026-12-09T12:00:00.000Z',
+        assignees: [teamMembers[0], teamMembers[3]],
+        completionProgress: ['member-1', 'member-4'],
+        completionRequest: {
+          status: 'pending',
+          requestedBy: teamMembers[0],
+          requestedAt: '2026-12-24T09:30:00.000Z',
+        },
+        completionHistory: [
+          {
+            status: 'pending',
+            actor: teamMembers[0],
+            at: '2026-12-24T09:30:00.000Z',
           },
         ],
       },

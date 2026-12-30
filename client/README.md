@@ -6,7 +6,7 @@ The client is a React application built with Vite, Tailwind CSS, and daisyUI.
 
 ```text
 src/
-  App.jsx                     App composition and global language/theme state
+  App.jsx                     App composition, auth session, and global language/theme state
   main.jsx                    React entry point
   index.css                   Theme tokens and shared component styles
   components/
@@ -15,6 +15,7 @@ src/
     ui/                       Shared buttons and member avatars
   data/                       Temporary local/demo data
   features/
+    auth/                     Login page and API authentication helpers
     board/                    Kanban board, columns, and task cards
     my-tasks/                 Assigned work, completion actions, and review history
   i18n/                       Persian and English copy
@@ -23,7 +24,11 @@ src/
 
 Keep feature-specific UI and behavior inside `features/<feature>`. Move a
 component to `components/ui` only when it is shared by multiple features.
-Replace the demo data in `data/` with API responses when the backend is ready.
+The login page uses the backend's `/api/auth/login` and `/api/auth/me` endpoints.
+Set `VITE_API_URL` to the API base URL when it differs from
+`http://127.0.0.1:3001/api`. The JWT is kept in `sessionStorage` and checked
+again when the page is reloaded. The dashboard still uses temporary data from
+`data/`; replacing it with API responses is a separate integration step.
 Use `public/` for files that need a stable URL rather than a JavaScript import.
 Language line-height follows the root document's `lang` attribute through the
 `--app-line-height` token. Animated icons use the lucide-animated registry when
