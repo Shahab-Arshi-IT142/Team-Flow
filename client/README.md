@@ -16,6 +16,7 @@ src/
   data/                       Temporary local/demo data
   features/
     board/                    Kanban board, columns, and task cards
+    my-tasks/                 Assigned work, completion actions, and review history
   i18n/                       Persian and English copy
   assets/                     Imported images, fonts, and other static resources
 ```

@@ -2,18 +2,23 @@ import { CircleCheckIcon, CircleDashedIcon, ClockIcon } from '../components/icon
 
 export const teamMemberCount = 8
 
-export const currentUser = {
-  id: 'current-user',
-  label: { fa: 'تصویر پروفایل', en: 'Profile' },
-  color: 'avatar-primary',
-}
-
 export const teamMembers = [
   { id: 'member-1', label: { fa: 'عضو تیم ۱', en: 'Team member 1' }, color: 'avatar-primary' },
   { id: 'member-2', label: { fa: 'عضو تیم ۲', en: 'Team member 2' }, color: 'avatar-success' },
   { id: 'member-3', label: { fa: 'عضو تیم ۳', en: 'Team member 3' }, color: 'avatar-primary' },
   { id: 'member-4', label: { fa: 'عضو تیم ۴', en: 'Team member 4' }, color: 'avatar-success' },
 ]
+
+export const currentUser = {
+  ...teamMembers[0],
+  label: { fa: 'نمایه کاربر', en: 'Profile' },
+}
+
+export const projectManager = {
+  id: 'project-manager',
+  label: { fa: 'مدیر پروژه', en: 'Project manager' },
+  color: 'avatar-success',
+}
 
 export const taskColumns = [
   {
@@ -31,6 +36,7 @@ export const taskColumns = [
         tag: { fa: 'طراحی', en: 'Design' },
         priority: 'high',
         due: { fa: '۲۴ آذر', en: 'Dec 15' },
+        dueAt: '2026-12-15',
         createdAt: '2026-12-10T09:00:00.000Z',
         assignees: [teamMembers[1], teamMembers[2]],
       },
@@ -44,6 +50,7 @@ export const taskColumns = [
         tag: { fa: 'پژوهش', en: 'Research' },
         priority: 'low',
         due: { fa: '۲۶ آذر', en: 'Dec 17' },
+        dueAt: '2026-12-17',
         createdAt: '2026-12-11T10:30:00.000Z',
         assignees: [teamMembers[0]],
       },
@@ -64,13 +71,22 @@ export const taskColumns = [
         tag: { fa: 'رابط کاربری', en: 'UI' },
         priority: 'medium',
         due: { fa: '۲۵ آذر', en: 'Dec 16' },
+        dueAt: '2026-12-16',
         createdAt: '2026-12-09T12:00:00.000Z',
         assignees: [teamMembers[0], teamMembers[3]],
+        completionProgress: ['member-1', 'member-4'],
         completionRequest: {
           status: 'pending',
           requestedBy: teamMembers[0],
           requestedAt: '2026-12-24T09:30:00.000Z',
         },
+        completionHistory: [
+          {
+            status: 'pending',
+            actor: teamMembers[0],
+            at: '2026-12-24T09:30:00.000Z',
+          },
+        ],
       },
       {
         id: 'review-requirements',
@@ -82,8 +98,30 @@ export const taskColumns = [
         tag: { fa: 'محصول', en: 'Product' },
         priority: 'high',
         due: { fa: '۲۷ آذر', en: 'Dec 18' },
+        dueAt: '2026-12-18',
         createdAt: '2026-12-12T08:45:00.000Z',
-        assignees: [teamMembers[2]],
+        assignees: [teamMembers[0], teamMembers[2]],
+        completionRequest: {
+          status: 'rejected',
+          requestedBy: teamMembers[0],
+          requestedAt: '2026-12-20T09:00:00.000Z',
+          reviewedAt: '2026-12-21T10:00:00.000Z',
+          rejectionReason: {
+            fa: 'لطفاً نتیجهٔ بررسی را با جزئیات کامل‌تر ثبت کن.',
+            en: 'Please provide more detail in the review findings.',
+          },
+        },
+        completionHistory: [
+          {
+            status: 'rejected',
+            actor: projectManager,
+            at: '2026-12-21T10:00:00.000Z',
+            rejectionReason: {
+              fa: 'لطفاً نتیجهٔ بررسی را با جزئیات کامل‌تر ثبت کن.',
+              en: 'Please provide more detail in the review findings.',
+            },
+          },
+        ],
       },
     ],
   },
@@ -102,8 +140,22 @@ export const taskColumns = [
         tag: { fa: 'زیرساخت', en: 'Setup' },
         priority: 'low',
         due: { fa: '۲۱ آذر', en: 'Dec 12' },
+        dueAt: '2026-12-12',
         createdAt: '2026-12-02T14:00:00.000Z',
         assignees: [teamMembers[0]],
+        completionRequest: {
+          status: 'approved',
+          requestedBy: teamMembers[0],
+          requestedAt: '2026-12-11T09:00:00.000Z',
+          reviewedAt: '2026-12-12T10:00:00.000Z',
+        },
+        completionHistory: [
+          {
+            status: 'approved',
+            actor: projectManager,
+            at: '2026-12-12T10:00:00.000Z',
+          },
+        ],
       },
     ],
   },

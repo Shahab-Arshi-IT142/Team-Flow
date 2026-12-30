@@ -4,14 +4,14 @@ import AvatarGroup from '../ui/AvatarGroup.jsx'
 import Button from '../ui/Button.jsx'
 import { HomeIcon, LayersIcon, SettingsIcon, UsersIcon } from '../icons/index.js'
 
-function Sidebar({ copy, language, onClose }) {
+function Sidebar({ copy, language, view, onNavigate, onClose }) {
   const tooltipPosition = language === 'fa'
     ? 'is-drawer-close:tooltip-left'
     : 'is-drawer-close:tooltip-right'
   const navigationItems = [
-    { href: '#overview', label: copy.overview, icon: HomeIcon, active: true },
-    { href: '#tasks', label: copy.myTasks, icon: LayersIcon },
-    { href: '#team', label: copy.team, icon: UsersIcon },
+    { href: '#overview', label: copy.overview, icon: HomeIcon, view: 'overview' },
+    { href: '#my-tasks', label: copy.myTasks, icon: LayersIcon, view: 'myTasks' },
+    { href: '#team', label: copy.team, icon: UsersIcon, view: 'team' },
   ]
 
   return (
@@ -58,24 +58,35 @@ function Sidebar({ copy, language, onClose }) {
         </div>
 
         <div className="sidebar-navigation menu w-full gap-1 p-0">
-          {navigationItems.map(({ href, label, icon: Icon, active }) => (
-            <a
-              className={`sidebar-link is-drawer-close:tooltip ${tooltipPosition}${active ? ' sidebar-active' : ''}`}
-              href={href}
-              key={href}
-              data-tip={label}
-              title={label}
-              aria-current={active ? 'page' : undefined}
-              onClick={onClose}
-            >
-              <span className="sidebar-link-content">
-                <span className="sidebar-link-icon grid size-6 shrink-0 place-items-center" aria-hidden="true">
-                  <Icon className="animated-icon-root" size={24} />
+          {navigationItems.map(({ href, label, icon: Icon, view: itemView }) => {
+            const active = itemView !== 'team' && view === itemView
+            return (
+              <a
+                className={`sidebar-link is-drawer-close:tooltip ${tooltipPosition}${active ? ' sidebar-active' : ''}`}
+                href={href}
+                key={href}
+                data-tip={label}
+                title={label}
+                aria-current={active ? 'page' : undefined}
+                onClick={(event) => {
+                  if (itemView === 'team') {
+                    onClose()
+                    return
+                  }
+                  event.preventDefault()
+                  onNavigate(itemView)
+                  onClose()
+                }}
+              >
+                <span className="sidebar-link-content">
+                  <span className="sidebar-link-icon grid size-6 shrink-0 place-items-center" aria-hidden="true">
+                    <Icon className="animated-icon-root" size={24} />
+                  </span>
+                  <span className="sidebar-link-label is-drawer-close:hidden">{label}</span>
                 </span>
-                <span className="sidebar-link-label is-drawer-close:hidden">{label}</span>
-              </span>
-            </a>
-          ))}
+              </a>
+            )
+          })}
         </div>
 
         <div className="mt-auto">
