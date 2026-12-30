@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "bootstrap:manager": "node src/scripts/create-project-manager.js"
+    "bootstrap:manager": "node src/scripts/create-project-manager.js",
+    "seed:test-users": "node src/scripts/seed-test-users.js"
   }
 }

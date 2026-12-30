@@ -18,6 +18,14 @@ root `node_modules` and `package-lock.json`.
 5. Run `npm run dev:server`; the API listens at `http://127.0.0.1:3001`.
    `GET /api/health` reports whether MongoDB is connected.
 
+For local UI and workflow testing, run `npm run seed:test-users` from the
+repository root. It creates a demo project manager, a team manager, a team
+member, their test project/team, and one Todo task. Each run generates new
+passwords for these reserved `@example.test` accounts, resets their passwords,
+and prints the credentials; the passwords are never stored in the repository.
+The script refuses to run against a non-local MongoDB URI or a database other
+than `teamflow`.
+
 Public registration always creates a regular member account. A project manager
 can promote another registered account through the role-management API. Team
 manager privileges are assigned to a team, not encoded as a mutually exclusive
