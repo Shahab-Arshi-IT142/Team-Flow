@@ -11,7 +11,9 @@
     "dev:client": "npm run dev --workspace=client",
     "dev:server": "npm run dev --workspace=server",
     "build": "npm run build --workspace=client",
-    "lint": "npm run lint --workspace=client"
+    "lint": "npm run lint --workspace=client",
+    "test:server": "node --test server/test/*.test.js",
+    "bootstrap:manager": "npm run bootstrap:manager --workspace=server"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +21,16 @@
   "packageManager": "npm@12.2.3",
   "devDependencies": {
     "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.14.1",
+    "zod": "^4.1.12"
   }
 }
