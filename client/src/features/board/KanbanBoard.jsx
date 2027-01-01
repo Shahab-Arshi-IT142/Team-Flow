@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import AvatarGroup from '../../components/ui/AvatarGroup.jsx'
 import Button from '../../components/ui/Button.jsx'
-import { teamMembers, taskColumns, teamMemberCount } from '../../data/demoBoard.js'
+import { currentUser, projectManager, teamMembers, taskColumns, teamMemberCount } from '../../data/demoBoard.js'
 import { PlusIcon, UsersIcon } from '../../components/icons/index.js'
 import KanbanColumn from './KanbanColumn.jsx'
+import MyTasks from '../my-tasks/MyTasks.jsx'
 import TaskCreateModal from './TaskCreateModal.jsx'
 import TaskDetailsModal from './TaskDetailsModal.jsx'
 
-function KanbanBoard({ copy, language }) {
+function KanbanBoard({ copy, language, view }) {
   const [selectedTask, setSelectedTask] = useState(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [columns, setColumns] = useState(taskColumns)
@@ -71,81 +72,143 @@ function KanbanBoard({ copy, language }) {
   }
 
   function requestTaskCompletion(taskId) {
+    const task = columns
+      .flatMap((column) => column.tasks)
+      .find((item) => item.id === taskId)
+    const allAssigneesCompleted = task?.assignees.length > 0
+      && task.assignees.every((member) => task.completionProgress?.includes(member.id))
+    if (!task || !allAssigneesCompleted) return
+
+    const requestedAt = new Date().toISOString()
     updateTask(taskId, {
       completionRequest: {
         status: 'pending',
-        requestedBy: teamMembers[0],
-        requestedAt: new Date().toISOString(),
+        requestedBy: currentUser,
+        requestedAt,
       },
+      completionHistory: [
+        ...(task.completionHistory ?? []),
+        { status: 'pending', actor: currentUser, at: requestedAt },
+      ],
     })
   }
 
-  function reviewTaskCompletion(taskId, status, destinationId) {
-    const request = selectedTaskEntry?.task.completionRequest
+  function toggleTaskCompletion(taskId) {
+    const task = columns
+      .flatMap((column) => column.tasks)
+      .find((item) => item.id === taskId)
+    if (!task || !task.assignees.some((member) => member.id === currentUser.id)) return
+    if (['pending', 'approved'].includes(task.completionRequest?.status)) return
+
+    const completionProgress = task.completionProgress ?? []
+    const updatedProgress = completionProgress.includes(currentUser.id)
+      ? completionProgress.filter((memberId) => memberId !== currentUser.id)
+      : [...completionProgress, currentUser.id]
+    updateTask(taskId, { completionProgress: updatedProgress })
+  }
+
+  function reviewTaskCompletion(taskId, status, destinationId, reason = '') {
+    const task = columns
+      .flatMap((column) => column.tasks)
+      .find((item) => item.id === taskId)
+    const request = task?.completionRequest
     if (!request) return
 
+    const reviewedAt = new Date().toISOString()
+    const rejectionReason = status === 'rejected' && reason
+      ? { [language]: reason }
+      : undefined
     const completionRequest = {
       ...request,
       status,
-      reviewedAt: new Date().toISOString(),
+      reviewedAt,
       ...(status === 'approved' ? { destinationId } : {}),
+      ...(rejectionReason ? { rejectionReason } : {}),
     }
+    const completionHistory = [
+      ...(task.completionHistory ?? []),
+      {
+        status,
+        actor: projectManager,
+        at: reviewedAt,
+        ...(status === 'approved' ? { destinationId } : {}),
+        ...(rejectionReason ? { rejectionReason } : {}),
+      },
+    ]
 
     if (status === 'approved') {
-      moveTask(taskId, destinationId, { completionRequest })
+      moveTask(taskId, destinationId, { completionRequest, completionHistory })
     } else {
-      updateTask(taskId, { completionRequest })
+      updateTask(taskId, {
+        completionRequest,
+        completionHistory,
+        completionProgress: [],
+      })
     }
   }
 
   return (
-    <section id="tasks" className="mx-auto max-w-[1600px] px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="mb-2 text-sm text-base-content/55">{copy.projectCaption}</p>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{copy.projectName}</h1>
-          <div className="mt-4 flex items-center gap-2 text-sm text-base-content/55">
-            <UsersIcon className="animated-icon-root" size={16} aria-hidden="true" />
-            <span>{numberFormatter.format(teamMemberCount)} {copy.members}</span>
-            <span aria-hidden="true">·</span>
-            <span>{numberFormatter.format(taskCount)} {copy.tasks}</span>
-          </div>
-        </div>
-        <Button
-          variant="primary"
-          className="self-start sm:self-auto"
-          onClick={() => setIsCreateModalOpen(true)}
-        >
-          <span className="button-content">
-            <PlusIcon className="animated-icon-root" size={18} aria-hidden="true" />
-            <span className="button-label">{copy.addTask}</span>
-          </span>
-        </Button>
-      </div>
-
-      <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-lg font-bold">{copy.board}</h2>
-        <AvatarGroup
-          members={teamMembers}
+    <>
+      {view === 'myTasks' ? (
+        <MyTasks
+          columns={columns}
+          currentUser={currentUser}
+          copy={copy}
           language={language}
-          label={copy.team}
-          className="avatar-stack-team"
+          onOpenTask={setSelectedTask}
+          onToggleCompletion={toggleTaskCompletion}
+          onRequestCompletion={requestTaskCompletion}
         />
-      </div>
+      ) : (
+        <section id="tasks" className="mx-auto max-w-[1600px] px-5 py-8 md:px-8 md:py-10">
+          <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div>
+              <p className="mb-2 text-sm text-base-content/55">{copy.projectCaption}</p>
+              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{copy.projectName}</h1>
+              <div className="mt-4 flex items-center gap-2 text-sm text-base-content/55">
+                <UsersIcon className="animated-icon-root" size={16} aria-hidden="true" />
+                <span>{numberFormatter.format(teamMemberCount)} {copy.members}</span>
+                <span aria-hidden="true">·</span>
+                <span>{numberFormatter.format(taskCount)} {copy.tasks}</span>
+              </div>
+            </div>
+            <Button
+              variant="primary"
+              className="self-start sm:self-auto"
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              <span className="button-content">
+                <PlusIcon className="animated-icon-root" size={18} aria-hidden="true" />
+                <span className="button-label">{copy.addTask}</span>
+              </span>
+            </Button>
+          </div>
 
-      <div className="kanban-board">
-        {columns.map((column) => (
-          <KanbanColumn
-            key={column.id}
-            column={column}
-            copy={copy}
-            language={language}
-            numberFormatter={numberFormatter}
-            onOpenTask={(task) => setSelectedTask(task.id)}
-            onMoveTask={moveTask}
-          />
-        ))}
-      </div>
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-lg font-bold">{copy.board}</h2>
+            <AvatarGroup
+              members={teamMembers}
+              language={language}
+              label={copy.team}
+              className="avatar-stack-team"
+            />
+          </div>
+
+          <div className="kanban-board">
+            {columns.map((column) => (
+              <KanbanColumn
+                key={column.id}
+                column={column}
+                copy={copy}
+                language={language}
+                numberFormatter={numberFormatter}
+                onOpenTask={(task) => setSelectedTask(task.id)}
+                onMoveTask={moveTask}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <TaskCreateModal
         isOpen={isCreateModalOpen}
@@ -162,15 +225,17 @@ function KanbanBoard({ copy, language }) {
         column={selectedTaskEntry?.column}
         columns={columns}
         members={teamMembers}
+        currentUser={currentUser}
         copy={copy}
         language={language}
         onClose={() => setSelectedTask(null)}
+        onToggleCompletion={toggleTaskCompletion}
         onRequestCompletion={requestTaskCompletion}
         onReviewCompletionRequest={reviewTaskCompletion}
         onUpdateTask={updateTask}
         onMoveTask={moveTask}
       />
-    </section>
+    </>
   )
 }
 

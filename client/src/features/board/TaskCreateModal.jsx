@@ -76,6 +76,7 @@ function TaskCreateModal({ isOpen, columns, members, copy, language, onClose, on
         fa: formatDate(draft.due, 'fa'),
         en: formatDate(draft.due, 'en'),
       },
+      dueAt: draft.due,
       createdAt: new Date().toISOString(),
       assignees: members.filter((member) => draft.assigneeIds.includes(member.id)),
     }, draft.columnId)
@@ -150,7 +151,7 @@ function TaskCreateModal({ isOpen, columns, members, copy, language, onClose, on
                   value={draft.priority}
                   onChange={(event) => setDraft({ ...draft, priority: event.target.value })}
                 >
-                  {['high', 'medium', 'low'].map((priority) => (
+                  {['critical', 'high', 'medium', 'low'].map((priority) => (
                     <option value={priority} key={priority}>{copy[priority]}</option>
                   ))}
                 </select>

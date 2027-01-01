@@ -19,9 +19,9 @@ function TaskCard({ task, copy, language, onOpenTask }) {
         onClick={() => onOpenTask(task)}
       >
         <div className="task-card-body">
-          <h4 className="text-start text-sm font-bold">{task.title[language]}</h4>
-          <p className="text-start text-xs text-base-content/60">{task.description[language]}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          <h4 className="task-card-title text-start text-sm font-bold">{task.title[language]}</h4>
+          <p className="task-card-description text-start text-xs text-base-content/60">{task.description[language]}</p>
+          <div className="task-card-tags flex flex-wrap items-center gap-2">
             <span className={`priority-badge priority-${task.priority}`}>
               <span className="priority-dot" aria-hidden="true" />
               <span className="priority-text">{copy[task.priority]}</span>

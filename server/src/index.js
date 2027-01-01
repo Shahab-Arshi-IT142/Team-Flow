@@ -1,19 +1,28 @@
-import { createServer } from 'node:http'
+import { createApp } from './app.js'
+import { connectDatabase, disconnectDatabase } from './config/database.js'
+import { getEnvironment } from './config/env.js'
 
-const host = process.env.HOST ?? '127.0.0.1'
-const port = Number(process.env.PORT ?? 3001)
-
-const server = createServer((request, response) => {
-  if (request.method === 'GET' && request.url === '/api/health') {
-    response.writeHead(200, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ status: 'ok' }))
-    return
-  }
-
-  response.writeHead(404, { 'content-type': 'application/json' })
-  response.end(JSON.stringify({ error: 'Not found' }))
+const environment = getEnvironment()
+const databaseConnection = await connectDatabase(environment.MONGODB_URI)
+const app = createApp(environment, databaseConnection)
+const server = app.listen(environment.PORT, environment.HOST, () => {
+  console.log(`TeamFlow API listening at http://${environment.HOST}:${environment.PORT}`)
 })
 
-server.listen(port, host, () => {
-  console.log(`Server listening at http://${host}:${port}`)
-})
+let isShuttingDown = false
+async function shutdown(signal) {
+  if (isShuttingDown) return
+  isShuttingDown = true
+  console.log(`${signal} received; shutting down.`)
+
+  server.close(async (error) => {
+    if (error) {
+      console.error(error)
+      process.exitCode = 1
+    }
+    await disconnectDatabase()
+  })
+}
+
+process.on('SIGINT', () => void shutdown('SIGINT'))
+process.on('SIGTERM', () => void shutdown('SIGTERM'))
