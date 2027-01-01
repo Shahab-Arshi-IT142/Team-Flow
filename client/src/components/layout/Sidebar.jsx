@@ -1,17 +1,19 @@
-import { MoreHorizontal, X } from 'lucide-react'
-import { currentUser } from '../../data/demoBoard.js'
+import { LogOut, MoreHorizontal, X } from 'lucide-react'
 import AvatarGroup from '../ui/AvatarGroup.jsx'
 import Button from '../ui/Button.jsx'
 import { HomeIcon, LayersIcon, SettingsIcon, UsersIcon } from '../icons/index.js'
 
-function Sidebar({ copy, language, onClose }) {
+function Sidebar({ copy, language, currentUser, view, onNavigate, onClose, onLogout }) {
   const tooltipPosition = language === 'fa'
     ? 'is-drawer-close:tooltip-left'
     : 'is-drawer-close:tooltip-right'
   const navigationItems = [
-    { href: '#overview', label: copy.overview, icon: HomeIcon, active: true },
-    { href: '#tasks', label: copy.myTasks, icon: LayersIcon },
-    { href: '#team', label: copy.team, icon: UsersIcon },
+    { href: '#overview', label: copy.overview, icon: HomeIcon, view: 'overview' },
+    { href: '#my-tasks', label: copy.myTasks, icon: LayersIcon, view: 'myTasks' },
+    { href: '#team', label: copy.team, icon: UsersIcon, view: 'team' },
+    ...(currentUser.role === 'administrator'
+      ? [{ href: '#admin-users', label: copy.adminUsers, icon: SettingsIcon, view: 'adminUsers' }]
+      : []),
   ]
 
   return (
@@ -58,24 +60,35 @@ function Sidebar({ copy, language, onClose }) {
         </div>
 
         <div className="sidebar-navigation menu w-full gap-1 p-0">
-          {navigationItems.map(({ href, label, icon: Icon, active }) => (
-            <a
-              className={`sidebar-link is-drawer-close:tooltip ${tooltipPosition}${active ? ' sidebar-active' : ''}`}
-              href={href}
-              key={href}
-              data-tip={label}
-              title={label}
-              aria-current={active ? 'page' : undefined}
-              onClick={onClose}
-            >
-              <span className="sidebar-link-content">
-                <span className="sidebar-link-icon grid size-6 shrink-0 place-items-center" aria-hidden="true">
-                  <Icon className="animated-icon-root" size={24} />
+          {navigationItems.map(({ href, label, icon: Icon, view: itemView }) => {
+            const active = itemView !== 'team' && view === itemView
+            return (
+              <a
+                className={`sidebar-link is-drawer-close:tooltip ${tooltipPosition}${active ? ' sidebar-active' : ''}`}
+                href={href}
+                key={href}
+                data-tip={label}
+                title={label}
+                aria-current={active ? 'page' : undefined}
+                onClick={(event) => {
+                  if (itemView === 'team') {
+                    onClose()
+                    return
+                  }
+                  event.preventDefault()
+                  onNavigate(itemView)
+                  onClose()
+                }}
+              >
+                <span className="sidebar-link-content">
+                  <span className="sidebar-link-icon grid size-6 shrink-0 place-items-center" aria-hidden="true">
+                    <Icon className="animated-icon-root" size={24} />
+                  </span>
+                  <span className="sidebar-link-label is-drawer-close:hidden">{label}</span>
                 </span>
-                <span className="sidebar-link-label is-drawer-close:hidden">{label}</span>
-              </span>
-            </a>
-          ))}
+              </a>
+            )
+          })}
         </div>
 
         <div className="mt-auto">
@@ -92,6 +105,20 @@ function Sidebar({ copy, language, onClose }) {
               <span className="sidebar-link-label is-drawer-close:hidden">{copy.settings}</span>
             </span>
           </button>
+          <button
+            type="button"
+            className={`sidebar-link is-drawer-close:tooltip ${tooltipPosition}`}
+            data-tip={copy.logout}
+            title={copy.logout}
+            onClick={onLogout}
+          >
+            <span className="sidebar-link-content">
+              <span className="sidebar-link-icon grid size-6 shrink-0 place-items-center" aria-hidden="true">
+                <LogOut size={20} />
+              </span>
+              <span className="sidebar-link-label is-drawer-close:hidden">{copy.logout}</span>
+            </span>
+          </button>
           <div
             className={`mt-5 flex items-center gap-3 border-t border-base-300 px-2 pt-5 is-drawer-close:justify-center ${tooltipPosition}`}
             data-tip={copy.profile}
@@ -104,8 +131,8 @@ function Sidebar({ copy, language, onClose }) {
               className="profile-avatar"
             />
             <div className="min-w-0 is-drawer-close:hidden">
-              <p className="truncate text-sm font-semibold">Shahab Arshi</p>
-              <p className="text-xs text-base-content/55">shahab@example.com</p>
+              <p className="truncate text-sm font-semibold">{currentUser.name}</p>
+              <p className="truncate text-xs text-base-content/55">{currentUser.email}</p>
             </div>
           </div>
         </div>

@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "bootstrap:admin": "node src/scripts/create-administrator.js",
+    "migrate:global-roles": "node src/scripts/migrate-global-roles.js",
+    "seed:development": "node src/scripts/seed-development-data.js"
   }
 }

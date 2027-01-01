@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import AvatarGroup from '../../components/ui/AvatarGroup.jsx'
+import TaskCompletionActions from '../my-tasks/TaskCompletionActions.jsx'
 
 function formatTimestamp(timestamp, language) {
   return new Intl.DateTimeFormat(language === 'fa' ? 'fa-IR' : 'en-US', {
@@ -15,7 +16,7 @@ function createDraft(task, language) {
     description: task.description[language],
     priority: task.priority,
     tag: task.tag[language],
-    due: task.due[language],
+    due: task.dueAt ?? '',
     assigneeIds: task.assignees.map((member) => member.id),
   }
 }
@@ -25,9 +26,11 @@ function TaskDetailsModal({
   column,
   columns,
   members,
+  currentUser,
   copy,
   language,
   onClose,
+  onToggleCompletion,
   onRequestCompletion,
   onReviewCompletionRequest,
   onUpdateTask,
@@ -37,6 +40,7 @@ function TaskDetailsModal({
   const [storedDraft, setStoredDraft] = useState(null)
   const [approvalChoice, setApprovalChoice] = useState(null)
   const [moveChoice, setMoveChoice] = useState(null)
+  const [rejectionReason, setRejectionReason] = useState('')
   const draft = task
     ? storedDraft?.taskId === task.id && storedDraft.language === language
       ? storedDraft.values
@@ -80,6 +84,7 @@ function TaskDetailsModal({
     setStoredDraft(null)
     setApprovalChoice(null)
     setMoveChoice(null)
+    setRejectionReason('')
     onClose()
   }
 
@@ -99,12 +104,20 @@ function TaskDetailsModal({
     event.preventDefault()
     if (!draft || !task) return
 
+    const dueDate = draft.due ? new Date(`${draft.due}T12:00:00`) : null
+    const formattedDueDate = dueDate
+      ? {
+        fa: new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(dueDate),
+        en: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(dueDate),
+      }
+      : task.due
     onUpdateTask(task.id, {
       title: { ...task.title, [language]: draft.title.trim() },
       description: { ...task.description, [language]: draft.description.trim() },
       priority: draft.priority,
       tag: { ...task.tag, [language]: draft.tag.trim() },
-      due: { ...task.due, [language]: draft.due.trim() },
+      due: formattedDueDate,
+      dueAt: draft.due,
       assignees: members.filter((member) => draft.assigneeIds.includes(member.id)),
     })
     setStoredDraft(null)
@@ -171,9 +184,9 @@ function TaskDetailsModal({
             />
           </div>
 
-          <section className="mt-6 rounded-box border border-base-300 p-4" aria-live="polite">
-            {task.completionRequest?.status === 'pending' ? (
-              <>
+          {task.completionRequest?.status === 'pending' ? (
+            <section className="mt-6 rounded-box border border-base-300 p-4" aria-live="polite">
+              <div>
                 <h3 className="font-semibold">{copy.completionReview}</h3>
                 <p className="mt-2 text-sm text-base-content/70">{copy.requestPending}</p>
                 <p className="mt-2 text-sm">
@@ -196,40 +209,52 @@ function TaskDetailsModal({
                     ))}
                   </select>
                 </label>
+                <label className="mt-4 block space-y-1">
+                  <span className="text-sm font-medium">{copy.rejectionReasonLabel}</span>
+                  <textarea
+                    className="textarea textarea-bordered w-full"
+                    rows="2"
+                    maxLength={500}
+                    placeholder={copy.rejectionReasonPlaceholder}
+                    value={rejectionReason}
+                    onChange={(event) => setRejectionReason(event.target.value)}
+                  />
+                </label>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn task-action-button btn-primary"
                     onClick={() => onReviewCompletionRequest(task.id, 'approved', approvalTarget)}
                   >
                     {copy.approveCompletion}
                   </button>
                   <button
                     type="button"
-                    className="btn btn-outline btn-error"
-                    onClick={() => onReviewCompletionRequest(task.id, 'rejected')}
+                    className="btn task-action-button btn-outline btn-error"
+                    onClick={() => onReviewCompletionRequest(
+                      task.id,
+                      'rejected',
+                      undefined,
+                      rejectionReason.trim(),
+                    )}
                   >
                     {copy.rejectCompletion}
                   </button>
                 </div>
-              </>
-            ) : task.completionRequest?.status === 'approved' ? (
-              <p className="text-sm font-semibold text-success">{copy.requestApproved}</p>
-            ) : (
-              <>
-                {task.completionRequest?.status === 'rejected' && (
-                  <p className="mb-3 text-sm text-error">{copy.requestRejected}</p>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-outline btn-primary"
-                  onClick={() => onRequestCompletion(task.id)}
-                >
-                  {copy.requestCompletion}
-                </button>
-              </>
-            )}
-          </section>
+              </div>
+            </section>
+          ) : task.completionRequest?.status !== 'approved' ? (
+            <section className="mt-6 rounded-box border border-base-300 p-4" aria-live="polite">
+              <TaskCompletionActions
+                task={task}
+                currentUser={currentUser}
+                copy={copy}
+                language={language}
+                onToggleCompletion={onToggleCompletion}
+                onRequestCompletion={onRequestCompletion}
+              />
+            </section>
+          ) : null}
 
           <details className="mt-6 rounded-box border border-base-300">
             <summary className="cursor-pointer px-4 py-3 font-semibold">
@@ -265,7 +290,7 @@ function TaskDetailsModal({
                       value={draft.priority}
                       onChange={(event) => updateDraft('priority', event.target.value)}
                     >
-                      {['high', 'medium', 'low'].map((priority) => (
+                      {['critical', 'high', 'medium', 'low'].map((priority) => (
                         <option value={priority} key={priority}>{copy[priority]}</option>
                       ))}
                     </select>
@@ -283,6 +308,7 @@ function TaskDetailsModal({
                     <span className="text-sm font-medium">{copy.taskDue}</span>
                     <input
                       className="input input-bordered w-full"
+                      type="date"
                       required
                       value={draft.due}
                       onChange={(event) => updateDraft('due', event.target.value)}
