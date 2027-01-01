@@ -5,10 +5,10 @@ import { createAuthenticate } from './middleware/authenticate.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import { notFound } from './middleware/notFound.js'
 import { createAuthRouter } from './routes/auth.routes.js'
+import { createAdminRouter } from './routes/admin.routes.js'
 import { createProjectsRouter } from './routes/projects.routes.js'
 import { createTasksRouter } from './routes/tasks.routes.js'
 import { createTeamsRouter } from './routes/teams.routes.js'
-import { createUsersRouter } from './routes/users.routes.js'
 import { AppError } from './utils/AppError.js'
 
 export function createApp(environment, databaseConnection) {
@@ -38,10 +38,10 @@ export function createApp(environment, databaseConnection) {
 
   app.use('/api/auth', createAuthRouter(environment, authenticate))
   app.use('/api', authenticate)
+  app.use('/api/admin', createAdminRouter())
   app.use('/api/projects', createProjectsRouter())
   app.use('/api/teams', createTeamsRouter())
   app.use('/api', createTasksRouter())
-  app.use('/api/users', createUsersRouter())
   app.use(notFound)
   app.use(errorHandler)
 

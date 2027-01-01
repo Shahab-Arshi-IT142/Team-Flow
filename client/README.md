@@ -15,7 +15,8 @@ src/
     ui/                       Shared buttons and member avatars
   data/                       Temporary local/demo data
   features/
-    auth/                     Login page and API authentication helpers
+    auth/                     Login-only page and API authentication helpers
+    admin/                    Administrator account and assignment management
     board/                    Kanban board, columns, and task cards
     my-tasks/                 Assigned work, completion actions, and review history
   i18n/                       Persian and English copy
@@ -24,7 +25,9 @@ src/
 
 Keep feature-specific UI and behavior inside `features/<feature>`. Move a
 component to `components/ui` only when it is shared by multiple features.
-The login page uses the backend's `/api/auth/login` and `/api/auth/me` endpoints.
+The login-only page uses the backend's `/api/auth/login` and `/api/auth/me`
+endpoints. Public self-registration is disabled; administrators create all
+accounts through the authenticated administration area.
 Set `VITE_API_URL` to the API base URL when it differs from
 `http://127.0.0.1:3001/api`. The JWT is kept in `sessionStorage` and checked
 again when the page is reloaded. The dashboard still uses temporary data from

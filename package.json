@@ -13,7 +13,8 @@
     "build": "npm run build --workspace=client",
     "lint": "npm run lint --workspace=client",
     "test:server": "node --test server/test/*.test.js",
-    "bootstrap:manager": "npm run bootstrap:manager --workspace=server"
+    "bootstrap:admin": "npm run bootstrap:admin --workspace=server",
+    "migrate:global-roles": "npm run migrate:global-roles --workspace=server"
   },
   "keywords": [],
   "author": "",

@@ -13,6 +13,8 @@ import {
 } from '../utils/schemas.js'
 import { AppError } from '../utils/AppError.js'
 import { appendTaskHistory, assertProjectManager, findProject, findTask, stageColumnKey } from '../services/access.js'
+import { ROLES } from '../constants/roles.js'
+import { requireRoles } from '../middleware/authorize.js'
 import {
   areAllTeamReviewsApproved,
   areAssigneesComplete,
@@ -65,17 +67,26 @@ export function createTasksRouter() {
       throw new AppError(400, 'INVALID_ID', 'The requested project ID is invalid.')
     }
 
-    const projects = await Project.find({ projectManagerId: request.user._id }).select('_id')
-    const managedTeams = await Team.find({ managerId: request.user._id }).select('_id')
-    const tasks = await Task.find({
-      ...projectFilter,
-      ...stageFilter,
-      $or: [
-        { assigneeIds: request.user._id },
-        { projectId: { $in: projects.map((project) => project._id) } },
-        { teamIds: { $in: managedTeams.map((team) => team._id) } },
-      ],
-    })
+    let tasks
+    if (request.user.role === ROLES.ADMINISTRATOR) {
+      tasks = await Task.find({ ...projectFilter, ...stageFilter })
+    } else {
+      const projects = request.user.role === ROLES.PROJECT_MANAGER
+        ? await Project.find({ projectManagerId: request.user._id }).select('_id')
+        : []
+      const managedTeams = request.user.role === ROLES.TEAM_MANAGER
+        ? await Team.find({ managerId: request.user._id }).select('_id')
+        : []
+      tasks = await Task.find({
+        ...projectFilter,
+        ...stageFilter,
+        $or: [
+          { assigneeIds: request.user._id },
+          { projectId: { $in: projects.map((project) => project._id) } },
+          { teamIds: { $in: managedTeams.map((team) => team._id) } },
+        ],
+      })
+    }
     const orderedTasks = sortByPriorityAndDue(tasks)
     await Promise.all(orderedTasks.map(presentTask))
     response.json({ tasks: orderedTasks })
@@ -83,6 +94,7 @@ export function createTasksRouter() {
 
   router.post(
     '/projects/:projectId/tasks',
+    requireRoles(ROLES.PROJECT_MANAGER, ROLES.ADMINISTRATOR),
     validateObjectId('projectId'),
     validateBody(taskCreateSchema),
     async (request, response) => {
@@ -118,7 +130,7 @@ export function createTasksRouter() {
       const activeAssignees = await User.countDocuments({
         _id: { $in: assigneeIds },
         isActive: true,
-        role: 'member',
+        role: { $in: [ROLES.MEMBER, ROLES.TEAM_MANAGER] },
       })
       if (activeAssignees !== assigneeIds.length) {
         throw new AppError(400, 'INVALID_ASSIGNEE', 'Every assignee must be an active user.')
@@ -165,7 +177,7 @@ export function createTasksRouter() {
     validateBody(taskUpdateSchema),
     async (request, response) => {
       const { task, project, isProjectManager } = await findTask(request.params.id, request.user)
-      if (!isProjectManager) {
+      if (!isProjectManager && request.user.role !== ROLES.ADMINISTRATOR) {
         throw new AppError(403, 'PROJECT_MANAGER_REQUIRED', 'Only the project manager can edit task details.')
       }
       const { columnKey, ...updates } = request.body
@@ -194,20 +206,19 @@ export function createTasksRouter() {
 
   router.post(
     '/tasks/:id/start',
+    requireRoles(ROLES.TEAM_MANAGER, ROLES.ADMINISTRATOR),
     validateObjectId(),
     async (request, response) => {
       const { task, project } = await findTask(request.params.id, request.user)
       if (task.stage !== 'todo') {
         throw new AppError(409, 'INVALID_TASK_STAGE', 'Only tasks in Todo can be started.')
       }
-      if (request.user.role !== 'member') {
-        throw new AppError(403, 'TEAM_MANAGER_REQUIRED', 'A project manager cannot start team work.')
-      }
       const managedTeam = await Team.findOne({
         _id: { $in: task.teamIds },
         managerId: request.user._id,
       })
-      if (!managedTeam) {
+      const isAdministrator = request.user.role === ROLES.ADMINISTRATOR
+      if (!isAdministrator && (request.user.role !== ROLES.TEAM_MANAGER || !managedTeam)) {
         throw new AppError(403, 'TEAM_MANAGER_REQUIRED', 'A manager of one of the assigned teams must start this task.')
       }
       task.stage = 'doing'
@@ -217,7 +228,7 @@ export function createTasksRouter() {
         actorId: request.user._id,
         fromStage: 'todo',
         toStage: 'doing',
-        teamId: managedTeam._id,
+        ...(managedTeam ? { teamId: managedTeam._id } : {}),
       })
       await task.save()
       response.json({ task: await presentTask(task) })
@@ -226,6 +237,7 @@ export function createTasksRouter() {
 
   router.post(
     '/tasks/:id/completion',
+    requireRoles(ROLES.MEMBER, ROLES.TEAM_MANAGER),
     validateObjectId(),
     validateBody(completionSchema),
     async (request, response) => {
@@ -236,8 +248,8 @@ export function createTasksRouter() {
       if (!task.assigneeIds.some((id) => id.toString() === request.user.id)) {
         throw new AppError(403, 'ASSIGNEE_REQUIRED', 'Only an assignee can report their work.')
       }
-      if (request.user.role !== 'member') {
-        throw new AppError(403, 'MEMBER_REQUIRED', 'Project managers do not submit employee completion reports.')
+      if (![ROLES.MEMBER, ROLES.TEAM_MANAGER].includes(request.user.role)) {
+        throw new AppError(403, 'ASSIGNEE_ROLE_REQUIRED', 'Only an assigned member or team manager can report completion.')
       }
 
       const alreadyCompleted = task.completedByIds.some((id) => id.toString() === request.user.id)
@@ -276,20 +288,23 @@ export function createTasksRouter() {
 
   router.post(
     '/tasks/:id/team-review/:teamId',
+    requireRoles(ROLES.TEAM_MANAGER, ROLES.ADMINISTRATOR),
     validateObjectId(),
     validateObjectId('teamId'),
     validateBody(teamReviewSchema),
     async (request, response) => {
       const { task, project } = await findTask(request.params.id, request.user)
-      if (request.user.role !== 'member') {
-        throw new AppError(403, 'TEAM_MANAGER_REQUIRED', 'A project manager cannot review team work.')
-      }
+      const isAdministrator = request.user.role === ROLES.ADMINISTRATOR
       const team = await Team.findOne({
         _id: request.params.teamId,
-        managerId: request.user._id,
         projectId: project._id,
+        ...(isAdministrator ? {} : { managerId: request.user._id }),
       })
-      if (!team || !task.teamIds.some((teamId) => teamId.toString() === team.id)) {
+      if (
+        !team
+        || !task.teamIds.some((teamId) => teamId.toString() === team.id)
+        || (!isAdministrator && request.user.role !== ROLES.TEAM_MANAGER)
+      ) {
         throw new AppError(403, 'TEAM_MANAGER_REQUIRED', 'Only a manager of an assigned team can review this team.')
       }
       if (task.stage !== 'doing') {
@@ -352,11 +367,12 @@ export function createTasksRouter() {
 
   router.post(
     '/tasks/:id/project-review',
+    requireRoles(ROLES.PROJECT_MANAGER, ROLES.ADMINISTRATOR),
     validateObjectId(),
     validateBody(projectReviewSchema),
     async (request, response) => {
       const { task, project, isProjectManager } = await findTask(request.params.id, request.user)
-      if (!isProjectManager) {
+      if (!isProjectManager && request.user.role !== ROLES.ADMINISTRATOR) {
         throw new AppError(403, 'PROJECT_MANAGER_REQUIRED', 'Only the project manager can perform final review.')
       }
       if (task.stage !== 'review') {

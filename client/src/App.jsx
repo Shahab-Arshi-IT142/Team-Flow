@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "./components/layout/Sidebar.jsx";
 import Topbar from "./components/layout/Topbar.jsx";
 import KanbanBoard from "./features/board/KanbanBoard.jsx";
+import AdminUsers from "./features/admin/AdminUsers.jsx";
 import { ApiError, getCurrentUser } from "./features/auth/authApi.js";
 import LoginPage from "./features/auth/LoginPage.jsx";
 import { translations } from "./i18n/translations.js";
@@ -32,7 +33,11 @@ function App() {
   const [session, setSession] = useState(null);
   const [authError, setAuthError] = useState(false);
   const [activeView, setActiveView] = useState(() =>
-    window.location.hash === "#my-tasks" ? "myTasks" : "overview",
+    window.location.hash === "#my-tasks"
+      ? "myTasks"
+      : window.location.hash === "#admin-users"
+        ? "adminUsers"
+        : "overview",
   );
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
   const isPersian = language === "fa";
@@ -82,7 +87,11 @@ function App() {
   useEffect(() => {
     const handleHistoryChange = () => {
       setActiveView(
-        window.location.hash === "#my-tasks" ? "myTasks" : "overview",
+        window.location.hash === "#my-tasks"
+          ? "myTasks"
+          : window.location.hash === "#admin-users"
+            ? "adminUsers"
+            : "overview",
       );
     };
     window.addEventListener("hashchange", handleHistoryChange);
@@ -123,6 +132,8 @@ function App() {
     const hash =
       view === "myTasks"
         ? "#my-tasks"
+        : view === "adminUsers"
+          ? "#admin-users"
         : view === "team"
           ? "#team"
           : "#overview";
@@ -182,6 +193,7 @@ function App() {
     color: "avatar-success",
     name: session.user.name,
     email: session.user.email,
+    role: session.user.role,
   };
 
   return (
@@ -210,7 +222,15 @@ function App() {
                 setTheme(isDark ? "teamflow-light" : "teamflow-dark")
               }
             />
-            <KanbanBoard copy={copy} language={language} view={activeView} />
+            {activeView === "adminUsers" &&
+            currentUser.role === "administrator" ? (
+              <AdminUsers
+                token={session.token}
+                copy={copy}
+              />
+            ) : (
+              <KanbanBoard copy={copy} language={language} view={activeView} />
+            )}
           </main>
         </div>
         <Sidebar

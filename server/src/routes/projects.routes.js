@@ -7,46 +7,89 @@ import { validateBody, validateObjectId } from '../middleware/validate.js'
 import { projectCreateSchema, projectUpdateSchema, teamCreateSchema } from '../utils/schemas.js'
 import { AppError } from '../utils/AppError.js'
 import { assertProjectManager, findProject } from '../services/access.js'
+import { assertValidTeamParticipants } from '../services/teamParticipants.js'
+import { ROLES } from '../constants/roles.js'
+import { requireRoles } from '../middleware/authorize.js'
+
+function visibleTeamsQuery(project, user) {
+  return {
+    projectId: project._id,
+    ...(
+      [ROLES.ADMINISTRATOR, ROLES.PROJECT_MANAGER].includes(user.role)
+        ? {}
+        : { $or: [{ managerId: user._id }, { memberIds: user._id }] }
+    ),
+  }
+}
 
 export function createProjectsRouter() {
   const router = Router()
 
   router.get('/', async (request, response) => {
-    const managedProjects = await Project.find({ projectManagerId: request.user._id })
-    const managedTeams = await Team.find({
-      $or: [{ managerId: request.user._id }, { memberIds: request.user._id }],
-    }).select('projectId')
-    const projectIds = new Set([
-      ...managedProjects.map((project) => project.id),
-      ...managedTeams.map((team) => team.projectId.toString()),
-    ])
-    const projects = await Project.find({ _id: { $in: [...projectIds] } }).sort({ name: 1 })
+    let projects
+    if (request.user.role === ROLES.ADMINISTRATOR) {
+      projects = await Project.find().sort({ name: 1 })
+    } else {
+      const managedProjects = request.user.role === ROLES.PROJECT_MANAGER
+        ? await Project.find({ projectManagerId: request.user._id }).select('_id')
+        : []
+      const participatingTeams = await Team.find({
+        $or: [{ managerId: request.user._id }, { memberIds: request.user._id }],
+      }).select('projectId')
+      const projectIds = new Set([
+        ...managedProjects.map((project) => project.id),
+        ...participatingTeams.map((team) => team.projectId.toString()),
+      ])
+      projects = await Project.find({ _id: { $in: [...projectIds] } }).sort({ name: 1 })
+    }
     response.json({ projects })
   })
 
-  router.post('/', validateBody(projectCreateSchema), async (request, response) => {
-    if (request.user.role !== 'project_manager') {
-      throw new AppError(403, 'PROJECT_MANAGER_REQUIRED', 'Only a project manager can create projects.')
-    }
-    const project = await Project.create({
-      ...request.body,
-      projectManagerId: request.user._id,
-    })
-    response.status(201).json({ project })
-  })
+  router.post(
+    '/',
+    requireRoles(ROLES.PROJECT_MANAGER, ROLES.ADMINISTRATOR),
+    validateBody(projectCreateSchema),
+    async (request, response) => {
+      const isAdministrator = request.user.role === ROLES.ADMINISTRATOR
+      if (!isAdministrator && request.body.projectManagerId) {
+        throw new AppError(403, 'ADMINISTRATOR_REQUIRED', 'Only an administrator can assign a project manager.')
+      }
+      const projectManagerId = isAdministrator
+        ? request.body.projectManagerId
+        : request.user._id
+      if (!projectManagerId) {
+        throw new AppError(400, 'PROJECT_MANAGER_REQUIRED', 'Choose a project manager for this project.')
+      }
+      const projectManager = await User.findOne({
+        _id: projectManagerId,
+        isActive: true,
+        role: ROLES.PROJECT_MANAGER,
+      }).select('_id')
+      if (!projectManager) {
+        throw new AppError(400, 'INVALID_PROJECT_MANAGER', 'The project manager must be an active project_manager account.')
+      }
+      const project = await Project.create({
+        ...request.body,
+        projectManagerId,
+      })
+      response.status(201).json({ project })
+    },
+  )
 
   router.get('/:id', validateObjectId(), async (request, response) => {
     const project = await findProject(request.params.id)
-    const isManager = project.projectManagerId.toString() === request.user.id
+    const isAdministrator = request.user.role === ROLES.ADMINISTRATOR
+    const isManager = request.user.role === ROLES.PROJECT_MANAGER
+      && project.projectManagerId.toString() === request.user.id
     const isTeamMember = await Team.exists({
       projectId: project._id,
       $or: [{ managerId: request.user._id }, { memberIds: request.user._id }],
     })
-    if (!isManager && !isTeamMember) {
+    if (!isAdministrator && !isManager && !isTeamMember) {
       throw new AppError(403, 'PROJECT_ACCESS_DENIED', 'You do not have access to this project.')
     }
 
-    const teams = await Team.find({ projectId: project._id })
+    const teams = await Team.find(visibleTeamsQuery(project, request.user))
       .populate('managerId', 'name email role')
       .populate('memberIds', 'name email role')
       .sort({ name: 1 })
@@ -60,6 +103,19 @@ export function createProjectsRouter() {
     async (request, response) => {
       const project = await findProject(request.params.id)
       assertProjectManager(project, request.user)
+      if (request.body.projectManagerId) {
+        if (request.user.role !== ROLES.ADMINISTRATOR) {
+          throw new AppError(403, 'ADMINISTRATOR_REQUIRED', 'Only an administrator can reassign a project manager.')
+        }
+        const projectManager = await User.findOne({
+          _id: request.body.projectManagerId,
+          isActive: true,
+          role: ROLES.PROJECT_MANAGER,
+        }).select('_id')
+        if (!projectManager) {
+          throw new AppError(400, 'INVALID_PROJECT_MANAGER', 'The project manager must be an active project_manager account.')
+        }
+      }
       if (request.body.columns) {
         const nextColumnsByKey = new Map(request.body.columns.map((column) => [column.key, column]))
         const existingColumnsByKey = new Map(project.columns.map((column) => [column.key, column]))
@@ -94,7 +150,10 @@ export function createProjectsRouter() {
   router.get('/:id/users', validateObjectId(), async (request, response) => {
     const project = await findProject(request.params.id)
     assertProjectManager(project, request.user)
-    const users = await User.find({ isActive: true, role: 'member' })
+    const users = await User.find({
+      isActive: true,
+      role: { $in: [ROLES.MEMBER, ROLES.TEAM_MANAGER] },
+    })
       .select('name email role')
       .sort({ name: 1 })
     response.json({ users })
@@ -102,15 +161,17 @@ export function createProjectsRouter() {
 
   router.get('/:id/teams', validateObjectId(), async (request, response) => {
     const project = await findProject(request.params.id)
-    const isManager = project.projectManagerId.toString() === request.user.id
+    const isAdministrator = request.user.role === ROLES.ADMINISTRATOR
+    const isManager = request.user.role === ROLES.PROJECT_MANAGER
+      && project.projectManagerId.toString() === request.user.id
     const isTeamMember = await Team.exists({
       projectId: project._id,
       $or: [{ managerId: request.user._id }, { memberIds: request.user._id }],
     })
-    if (!isManager && !isTeamMember) {
+    if (!isAdministrator && !isManager && !isTeamMember) {
       throw new AppError(403, 'PROJECT_ACCESS_DENIED', 'You do not have access to this project.')
     }
-    const teams = await Team.find({ projectId: project._id })
+    const teams = await Team.find(visibleTeamsQuery(project, request.user))
       .populate('managerId', 'name email role')
       .populate('memberIds', 'name email role')
       .sort({ name: 1 })
@@ -119,22 +180,16 @@ export function createProjectsRouter() {
 
   router.post(
     '/:id/teams',
+    requireRoles(ROLES.PROJECT_MANAGER, ROLES.ADMINISTRATOR),
     validateObjectId(),
     validateBody(teamCreateSchema),
     async (request, response) => {
       const project = await findProject(request.params.id)
       assertProjectManager(project, request.user)
-      const memberIds = [...new Set(request.body.memberIds)]
-        .filter((memberId) => memberId !== request.body.managerId)
-      const participantIds = new Set([...memberIds, request.body.managerId])
-      const users = await User.find({
-        _id: { $in: [...participantIds] },
-        isActive: true,
-        role: 'member',
-      }).select('_id')
-      if (users.length !== participantIds.size) {
-        throw new AppError(400, 'INVALID_TEAM_MEMBER', 'Every team participant must be an active user.')
-      }
+      const memberIds = await assertValidTeamParticipants(
+        request.body.managerId,
+        request.body.memberIds,
+      )
 
       const team = await Team.create({
         name: request.body.name,

@@ -4,15 +4,17 @@ import { stdin, stdout } from 'node:process'
 import { getEnvironment } from '../config/env.js'
 import { connectDatabase, disconnectDatabase } from '../config/database.js'
 import { User } from '../models/User.js'
+import { ROLES } from '../constants/roles.js'
+import { adminUserCreateSchema } from '../utils/schemas.js'
 
 const prompts = createInterface({ input: stdin, output: stdout })
 
 function promptPassword() {
   if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') {
-    throw new Error('Run this command from an interactive terminal to enter the manager password securely.')
+    throw new Error('Run this command from an interactive terminal to enter the administrator password securely.')
   }
 
-  stdout.write('Project manager password: ')
+  stdout.write('Administrator password: ')
   stdin.setRawMode(true)
   stdin.resume()
 
@@ -50,21 +52,32 @@ try {
   const environment = getEnvironment()
   await connectDatabase(environment.MONGODB_URI)
 
-  if (await User.exists({ role: 'project_manager' })) {
-    throw new Error('A project manager already exists. Create additional users through the application.')
+  if (await User.exists({})) {
+    throw new Error('Administrator bootstrap is only allowed before any user account exists.')
   }
 
-  const name = (await prompts.question('Project manager name: ')).trim()
-  const email = (await prompts.question('Project manager email: ')).trim().toLowerCase()
+  const name = (await prompts.question('Administrator name: ')).trim()
+  const email = (await prompts.question('Administrator email: ')).trim()
   prompts.close()
   const password = await promptPassword()
-  if (!name || !email || Buffer.byteLength(password, 'utf8') < 8 || Buffer.byteLength(password, 'utf8') > 72) {
-    throw new Error('Provide a name, valid email, and a password between 8 and 72 bytes.')
+  const result = adminUserCreateSchema.safeParse({
+    name,
+    email,
+    initialPassword: password,
+    role: ROLES.ADMINISTRATOR,
+  })
+  if (!result.success) {
+    throw new Error('Provide a valid name, email, and password between 8 and 72 bytes.')
   }
 
-  const passwordHash = await bcrypt.hash(password, 12)
-  const manager = await User.create({ name, email, passwordHash, role: 'project_manager' })
-  console.log(`Created initial project manager: ${manager.email}`)
+  const passwordHash = await bcrypt.hash(result.data.initialPassword, 12)
+  const administrator = await User.create({
+    name: result.data.name,
+    email: result.data.email,
+    passwordHash,
+    role: ROLES.ADMINISTRATOR,
+  })
+  console.log(`Created initial administrator: ${administrator.email}`)
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

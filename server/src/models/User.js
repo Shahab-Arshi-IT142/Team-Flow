@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { ROLE_VALUES, ROLES } from '../constants/roles.js'
 
 const userSchema = new mongoose.Schema(
   {
@@ -7,8 +8,8 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     role: {
       type: String,
-      enum: ['member', 'project_manager'],
-      default: 'member',
+      enum: ROLE_VALUES,
+      default: ROLES.MEMBER,
       required: true,
     },
     isActive: { type: Boolean, default: true, required: true },
@@ -24,5 +25,7 @@ const userSchema = new mongoose.Schema(
     },
   },
 )
+
+userSchema.index({ role: 1, isActive: 1 })
 
 export const User = mongoose.model('User', userSchema)

@@ -11,6 +11,9 @@ function Sidebar({ copy, language, currentUser, view, onNavigate, onClose, onLog
     { href: '#overview', label: copy.overview, icon: HomeIcon, view: 'overview' },
     { href: '#my-tasks', label: copy.myTasks, icon: LayersIcon, view: 'myTasks' },
     { href: '#team', label: copy.team, icon: UsersIcon, view: 'team' },
+    ...(currentUser.role === 'administrator'
+      ? [{ href: '#admin-users', label: copy.adminUsers, icon: SettingsIcon, view: 'adminUsers' }]
+      : []),
   ]
 
   return (

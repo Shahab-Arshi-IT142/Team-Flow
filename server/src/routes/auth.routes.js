@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken'
 import { rateLimit } from 'express-rate-limit'
 import { User } from '../models/User.js'
 import { validateBody } from '../middleware/validate.js'
-import { loginSchema, registerSchema } from '../utils/schemas.js'
+import { loginSchema } from '../utils/schemas.js'
 import { AppError } from '../utils/AppError.js'
 
 export function createAuthRouter(environment, authenticate) {
@@ -27,16 +27,6 @@ export function createAuthRouter(environment, authenticate) {
     )
     return { token, user: user.toJSON() }
   }
-
-  router.post('/register', authLimiter, validateBody(registerSchema), async (request, response) => {
-    const passwordHash = await bcrypt.hash(request.body.password, 12)
-    const user = await User.create({
-      name: request.body.name,
-      email: request.body.email,
-      passwordHash,
-    })
-    response.status(201).json(createSession(user))
-  })
 
   router.post('/login', authLimiter, validateBody(loginSchema), async (request, response) => {
     const user = await User.findOne({ email: request.body.email })

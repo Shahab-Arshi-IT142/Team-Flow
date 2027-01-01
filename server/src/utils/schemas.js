@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ROLE_VALUES } from '../constants/roles.js'
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid object ID.')
 const password = z.string()
@@ -18,11 +19,19 @@ const boardColumns = z.array(z.object({
     && ['todo', 'doing', 'review', 'done'].every((stage) => stages.has(stage))
 }, 'Board columns need unique keys and at least one column for every workflow stage.')
 
-export const registerSchema = z.object({
+export const adminUserCreateSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.email().trim().toLowerCase(),
-  password,
+  initialPassword: password,
+  role: z.enum(ROLE_VALUES),
 }).strict()
+
+export const adminUserUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  email: z.email().trim().toLowerCase().optional(),
+  role: z.enum(ROLE_VALUES).optional(),
+  isActive: z.boolean().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0)
 
 export const loginSchema = z.object({
   email: z.email().trim().toLowerCase(),
@@ -32,12 +41,14 @@ export const loginSchema = z.object({
 export const projectCreateSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(2000).default(''),
+  projectManagerId: objectId.optional(),
   columns: boardColumns.optional(),
 }).strict()
 
 export const projectUpdateSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
+  projectManagerId: objectId.optional(),
   columns: boardColumns.optional(),
 }).strict()
   .refine((value) => Object.keys(value).length > 0)

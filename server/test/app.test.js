@@ -45,6 +45,37 @@ test('protected API routes require a bearer token', async () => {
   })
 })
 
+test('public registration is unavailable and administrator user APIs require authentication', async () => {
+  await withServer(1, async (baseUrl) => {
+    const registration = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Public User',
+        email: 'public@example.com',
+        password: 'safe-password',
+      }),
+    })
+    assert.equal(registration.status, 401)
+    assert.equal((await registration.json()).error.code, 'AUTHENTICATION_REQUIRED')
+
+    const listUsers = await fetch(`${baseUrl}/api/admin/users`)
+    assert.equal(listUsers.status, 401)
+
+    const createUser = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'New User',
+        email: 'new@example.com',
+        initialPassword: 'safe-password',
+        role: 'administrator',
+      }),
+    })
+    assert.equal(createUser.status, 401)
+  })
+})
+
 test('invalid JSON receives a client error response', async () => {
   await withServer(1, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/auth/login`, {

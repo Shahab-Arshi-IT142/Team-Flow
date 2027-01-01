@@ -9,9 +9,10 @@ import {
 import {
   projectCreateSchema,
   projectReviewSchema,
-  registerSchema,
+  adminUserCreateSchema,
   taskCreateSchema,
 } from '../src/utils/schemas.js'
+import { ROLE_VALUES } from '../src/constants/roles.js'
 
 test('each selected team needs every one of its task assignees to finish', () => {
   const team = {
@@ -43,14 +44,34 @@ test('a task advances only after each assigned team manager approves', () => {
   assert.equal(areAllTeamReviewsApproved([{ status: 'approved' }, { status: 'approved' }]), true)
 })
 
-test('public registration cannot self-assign a privileged role', () => {
-  const result = registerSchema.safeParse({
-    name: 'Project Owner',
-    email: 'owner@example.com',
+test('administrator account creation requires an explicit supported primary role', () => {
+  for (const role of ROLE_VALUES) {
+    const result = adminUserCreateSchema.safeParse({
+      name: 'New User',
+      email: 'new@example.com',
+      initialPassword: 'safe-password',
+      role,
+    })
+    assert.equal(result.success, true)
+  }
+
+  assert.equal(adminUserCreateSchema.safeParse({
+    name: 'New User',
+    email: 'new@example.com',
+    initialPassword: 'safe-password',
+  }).success, false)
+  assert.equal(adminUserCreateSchema.safeParse({
+    name: 'New User',
+    email: 'new@example.com',
+    initialPassword: 'safe-password',
+    role: 'owner',
+  }).success, false)
+  assert.equal(adminUserCreateSchema.safeParse({
+    name: 'New User',
+    email: 'new@example.com',
     password: 'safe-password',
-    role: 'project_manager',
-  })
-  assert.equal(result.success, false)
+    role: 'member',
+  }).success, false)
 })
 
 test('project rejection requires feedback and at least one manager edit', () => {
