@@ -5,6 +5,7 @@ import { z } from 'zod'
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) })
 
 const environmentSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).optional(),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   MONGODB_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/teamflow'),

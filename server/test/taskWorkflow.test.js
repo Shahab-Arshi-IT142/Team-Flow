@@ -122,3 +122,19 @@ test('project boards allow custom columns but retain every workflow stage', () =
   assert.equal(missingStage.success, false)
   assert.equal(duplicateKey.success, false)
 })
+
+test('project dates require a deadline on or after the start date', () => {
+  const valid = projectCreateSchema.safeParse({
+    name: 'Product',
+    startAt: '2026-01-01',
+    dueAt: '2026-02-01',
+  })
+  const invalid = projectCreateSchema.safeParse({
+    name: 'Product',
+    startAt: '2026-02-01',
+    dueAt: '2026-01-01',
+  })
+
+  assert.equal(valid.success, true)
+  assert.equal(invalid.success, false)
+})

@@ -20,7 +20,11 @@ root `node_modules` and `package-lock.json`.
    `npm run migrate:global-roles --workspace=server`. Resolve any reported
    role conflicts, then explicitly apply the migration with
    `npm run migrate:global-roles --workspace=server -- --apply`.
-6. Run `npm run dev:server`; the API listens at `http://127.0.0.1:3001`.
+6. For a local role/workflow dataset, set `NODE_ENV=development` and use the
+   local `teamflow` MongoDB database, then run `npm run seed:development`.
+   The script refuses remote or unverified databases and stores generated
+   passwords in the gitignored `docs/testing/test-accounts.local.md`.
+7. Run `npm run dev:server`; the API listens at `http://127.0.0.1:3001`.
    `GET /api/health` reports whether MongoDB is connected.
 
 Public self-registration is disabled. After the first administrator is

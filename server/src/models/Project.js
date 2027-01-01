@@ -25,6 +25,22 @@ const projectSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, trim: true, maxlength: 2000, default: '' },
+    status: {
+      type: String,
+      enum: ['planning', 'active', 'on_hold', 'completed'],
+      default: 'active',
+      required: true,
+    },
+    startAt: Date,
+    dueAt: {
+      type: Date,
+      validate: {
+        validator(value) {
+          return !value || !this.startAt || value >= this.startAt
+        },
+        message: 'Project deadline must not be earlier than its start date.',
+      },
+    },
     projectManagerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

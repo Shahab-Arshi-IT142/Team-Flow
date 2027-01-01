@@ -14,7 +14,8 @@
     "lint": "npm run lint --workspace=client",
     "test:server": "node --test server/test/*.test.js",
     "bootstrap:admin": "npm run bootstrap:admin --workspace=server",
-    "migrate:global-roles": "npm run migrate:global-roles --workspace=server"
+    "migrate:global-roles": "npm run migrate:global-roles --workspace=server",
+    "seed:development": "npm run seed:development --workspace=server"
   },
   "keywords": [],
   "author": "",

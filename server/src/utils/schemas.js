@@ -41,16 +41,35 @@ export const loginSchema = z.object({
 export const projectCreateSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(2000).default(''),
+  status: z.enum(['planning', 'active', 'on_hold', 'completed']).optional(),
+  startAt: dateInput.optional(),
+  dueAt: dateInput.optional(),
   projectManagerId: objectId.optional(),
   columns: boardColumns.optional(),
-}).strict()
+}).strict().refine((value) => (
+  !value.startAt || !value.dueAt || value.dueAt >= value.startAt
+), {
+  path: ['dueAt'],
+  message: 'Project deadline must not be earlier than its start date.',
+})
 
 export const projectUpdateSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
+  status: z.enum(['planning', 'active', 'on_hold', 'completed']).optional(),
+  startAt: dateInput.nullable().optional(),
+  dueAt: dateInput.nullable().optional(),
   projectManagerId: objectId.optional(),
   columns: boardColumns.optional(),
 }).strict()
+  .refine((value) => (
+    !(value.startAt instanceof Date)
+    || !(value.dueAt instanceof Date)
+    || value.dueAt >= value.startAt
+  ), {
+    path: ['dueAt'],
+    message: 'Project deadline must not be earlier than its start date.',
+  })
   .refine((value) => Object.keys(value).length > 0)
 
 export const teamCreateSchema = z.object({
